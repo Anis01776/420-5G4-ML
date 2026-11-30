@@ -3,7 +3,7 @@ from __future__ import annotations
 import sys
 from datetime import datetime
 from pathlib import Path
-from tkinter import filedialog, messagebox, ttk
+from tkinter import messagebox, ttk
 
 import customtkinter as ctk
 
@@ -588,14 +588,6 @@ class BibliothequeApp(ctk.CTk):
         buttons.grid(row=2, column=0, sticky="w", padx=16, pady=(0, 14))
         ctk.CTkButton(
             buttons,
-            text="Choisir un répertoire",
-            width=160,
-            fg_color="transparent",
-            border_width=1,
-            command=self.choose_data_dir,
-        ).pack(side="left", padx=(0, 8))
-        ctk.CTkButton(
-            buttons,
             text="Sauvegarder",
             width=130,
             command=lambda: self.save(confirm=True),
@@ -775,7 +767,7 @@ class BibliothequeApp(ctk.CTk):
         TextFormDialog(
             self,
             "Ajouter un livre",
-            [("title", "Titre"), ("author", "Auteur"), ("isbn", "ISBN")],
+            [("title", "Titre"), ("author", "Auteur"), ("isbn", "ISBN (13 chiffres)")],
             self.submit_book,
         )
 
@@ -793,7 +785,7 @@ class BibliothequeApp(ctk.CTk):
         TextFormDialog(
             self,
             "Ajouter un utilisateur",
-            [("name", "Nom"), ("user_id", "Identifiant")],
+            [("name", "Nom"), ("user_id", "Identifiant (USR001)")],
             self.submit_user,
         )
 
@@ -864,24 +856,20 @@ class BibliothequeApp(ctk.CTk):
                 parent=self,
             )
             return
+        self._start_return(isbn)
+
+    def _start_return(self, isbn: str) -> None:
+        self.return_isbn_entry.delete(0, "end")
+        self.return_isbn_entry.insert(0, isbn)
+        self.show_tab("loans")
+        self.return_isbn_entry.focus_set()
         book = self.controller.find_book(isbn)
         if book is None:
-            self.set_status("Livre introuvable.", True)
-            return
-        if book.available:
+            self.set_status(f"Livre {isbn} introuvable. Vérifiez l'ISBN.", True)
+        elif book.available:
             self.set_status("Ce livre est déjà disponible.")
-            return
-        if not messagebox.askyesno(
-            "Retourner le livre",
-            f"Retourner « {book.title} » ?",
-            parent=self,
-        ):
-            return
-        ok, message = self.controller.return_book(isbn)
-        self.set_status(message, not ok)
-        if ok:
-            self.mark_dirty()
-            self.refresh_all()
+        else:
+            self.set_status(f"Livre {isbn} sélectionné. Validez le retour.")
 
     def on_loan_selected(self, _event=None) -> None:
         isbn = self._selected_isbn(self.loans_tree)
@@ -911,38 +899,6 @@ class BibliothequeApp(ctk.CTk):
             self.mark_dirty()
             self.return_isbn_entry.delete(0, "end")
             self.refresh_all()
-
-    def choose_data_dir(self) -> None:
-        if self.dirty:
-            answer = messagebox.askyesnocancel(
-                "Changer de répertoire",
-                "Des modifications ne sont pas sauvegardées. "
-                "Voulez-vous les sauvegarder avant de changer de répertoire ?",
-                parent=self,
-            )
-            if answer is None:
-                return
-            if answer and not self.save(confirm=False):
-                return
-
-        directory = filedialog.askdirectory(
-            initialdir=str(self.data_dir), parent=self
-        )
-        if not directory:
-            return
-
-        new_controller = LibraryController(Path(directory))
-        ok, message = new_controller.load()
-        if not ok:
-            messagebox.showerror("Répertoire invalide", message, parent=self)
-            return
-
-        self.controller = new_controller
-        self.data_dir = new_controller.data_dir
-        self.data_dir_label.configure(text=str(self.data_dir))
-        self.dirty = False
-        self.refresh_all()
-        self.set_status(message)
 
     def reload_data(self) -> None:
         if self.dirty:
@@ -997,9 +953,7 @@ class BibliothequeApp(ctk.CTk):
         if not ok:
             messagebox.showerror(
                 "Sauvegarde impossible",
-                message
-                + "\n\nSi des fichiers .backup existent déjà, supprimez-les "
-                "manuellement avant de réessayer.",
+                message,
                 parent=self,
             )
 

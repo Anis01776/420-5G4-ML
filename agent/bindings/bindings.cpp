@@ -67,7 +67,7 @@ PYBIND11_MODULE(bibliotheque_core_py, module) {
         .def("to_string", &Book::toString);
 
     py::class_<User>(module, "User")
-        .def(py::init<>())
+    .def(py::init<>())
         .def(py::init<const std::string&, const std::string&>(),
              py::arg("name"),
              py::arg("user_id"))

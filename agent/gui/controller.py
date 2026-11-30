@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import bibliotheque_core_py as core
+
+ISBN_PATTERN = re.compile(r"[0-9]{13}")
+USER_ID_PATTERN = re.compile(r"USR[0-9]{3}")
 
 
 class LibraryController:
@@ -54,11 +58,21 @@ class LibraryController:
             return False, "Aucun fichier de données à sauvegarder."
 
         try:
+            replaced = False
+            for data_file in (books_file, users_file):
+                backup_file = Path(f"{data_file}.backup")
+                if backup_file.exists():
+                    backup_file.unlink()
+                    replaced = True
             self.file_manager.create_backup()
         except RuntimeError as exc:
             return False, f"Échec de la sauvegarde : {exc}"
+        except OSError as exc:
+            return False, f"Impossible de remplacer l'ancienne sauvegarde : {exc}"
         except Exception as exc:
             return False, f"Échec de la sauvegarde : {exc}"
+        if replaced:
+            return True, "Sauvegarde créée (les anciens fichiers .backup ont été remplacés)."
         return True, "Sauvegarde créée avec succès."
 
     def add_book(self, title: str, author: str, isbn: str) -> tuple[bool, str]:
@@ -67,6 +81,8 @@ class LibraryController:
         isbn = isbn.strip()
         if not title or not author or not isbn:
             return False, "Le titre, l'auteur et l'ISBN sont obligatoires."
+        if ISBN_PATTERN.fullmatch(isbn) is None:
+            return False, "L'ISBN doit contenir exactement 13 chiffres (ex. 1234567890123)."
         try:
             if self.library.find_book_by_isbn(isbn) is not None:
                 return False, f"Un livre avec l'ISBN {isbn} existe déjà."
@@ -112,6 +128,8 @@ class LibraryController:
         user_id = user_id.strip()
         if not name or not user_id:
             return False, "Le nom et l'identifiant sont obligatoires."
+        if USER_ID_PATTERN.fullmatch(user_id) is None:
+            return False, "L'identifiant doit être au format USR + 3 chiffres (ex. USR001)."
         try:
             if self.library.find_user_by_id(user_id) is not None:
                 return False, f"Un utilisateur avec l'identifiant {user_id} existe déjà."

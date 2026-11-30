@@ -30,6 +30,7 @@ cd agent
 
 - `bindings/bindings.cpp` is the only C++ binding file. It exposes `Book`, `User`, `Library`, and `FileManager`; pointer-returning methods are wrapped to return copies.
 - `gui/controller.py` holds the Python-side validation and error messages. `gui/app.py` is the CustomTkinter UI with four tabs: Livres, Utilisateurs, Emprunts / Retours, Sauvegarde / Statistiques.
+- Validation lives in `gui/controller.py`: an ISBN must be exactly 13 digits, and a new user ID must match `USR` + 3 digits (ex. `USR001`). Existing rows that do not match stay readable.
 - Building the module requires Python development headers (`python3-dev` on Debian/Ubuntu, `python3-devel` on Fedora) and `pybind11` from `gui/requirements.txt`.
 - The GUI rebuilds `build/python/` with `setup.py`; it does not use the CMake build targets.
 
@@ -47,7 +48,7 @@ cd agent
 - `data/books.txt` and `data/users.txt` are tracked fixtures. Both CLI and GUI rewrite them on save; test mutations on a copy (`cp -r data /tmp/biblio-test`) and restore with `git checkout -- data`.
 - File formats: books are `title|author|isbn|1/0|borrowerId`; users are `name|userId|isbn1,isbn2`.
 - Every menu action ends with `pauseForInput()`, which consumes two Enter presses. When piping stdin, add an extra blank line per pause, e.g. `printf '5\n\n\n0\n' | ./build/bibliotheque -d /tmp/biblio-test`.
-- Menu 13 (`Créer une Sauvegarde`) aborts on a second run because existing `*.backup` files are not overwritten. The GUI does not fix this: it catches the error and asks the user to delete the `.backup` files manually.
+- Menu 13 (`Créer une Sauvegarde`) aborts on a second run because existing `*.backup` files are not overwritten. The GUI works around this in `gui/controller.py` by deleting the old `.backup` files before calling the C++ method.
 - `build/` is gitignored; do not commit binaries or build artifacts.
 
 Keep user-facing strings, comments, and existing identifiers in French.

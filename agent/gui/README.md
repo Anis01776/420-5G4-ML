@@ -44,8 +44,9 @@ Toujours depuis `agent/` :
 
 - Le CLI existant et les sources C++ existantes ne sont pas modifiés.
 - Le backend est le binding minimal `bindings/bindings.cpp`.
-- Le bug de `FileManager::createBackup()` est conservé : si des fichiers
-  `.backup` existent déjà, l'UI affiche l'erreur et demande de les supprimer
-  manuellement.
-- Pour changer de répertoire de données, utiliser l'onglet
-  « Sauvegarde / Statistiques ».
+- La validation des ajouts est faite côté Python : un ISBN doit contenir
+  exactement 13 chiffres et un identifiant utilisateur doit respecter le
+  format `USR` + 3 chiffres (ex. `USR001`).
+- Les fichiers `.backup` existants sont remplacés automatiquement à chaque
+  nouvelle sauvegarde.
+- Le répertoire de données est fixé à `agent/data` par l'interface.
